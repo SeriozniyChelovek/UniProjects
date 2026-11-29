@@ -25,12 +25,12 @@ class TRevPol {
             int bracketCounter = 0;
 
             for (size_t i = 0; i < expr.length(); i++) {
-                if (expr.at(i) == '(') {
+                if (expr[i] == '(') {
                     hasBrackets = true;
                     bracketCounter++;
                     st.push(static_cast<int>(i));
                 }
-                else if (expr.at(i) == ')') {
+                else if (expr[i] == ')') {
                     hasBrackets = true;
                     bracketCounter++;
 
@@ -58,15 +58,15 @@ class TRevPol {
                 cout << "\nСоответствие скобок:" << endl;
                 int currentBracket = 0;
                 for (size_t i = 0; i < expr.length(); i++) {
-                    if (expr.at(i) == '(' || expr.at(i) == ')') {
+                    if (expr[i] == '(' || expr[i] == ')') {
                         currentBracket++;
-                        if (expr.at(i) == '(') {
+                        if (expr[i] == '(') {
                             int closePos = match[i];
                             if (closePos != 0) {
                                 int pairBracketNum = 0;
                                 int tempCounter = 0;
                                 for (size_t j = 0; j <= closePos; j++) {
-                                    if (expr.at(j) == '(' || expr.at(j) == ')') tempCounter++;
+                                    if (expr[j] == '(' || expr[j] == ')') tempCounter++;
                                 }
                                 pairBracketNum = tempCounter;
 
@@ -94,15 +94,15 @@ class TRevPol {
             bool isPrevOp = true;
 
             for (size_t i = 0; i < expr.length(); i++) {
-                char c = expr.at(i);
+                char c = expr[i];
                 if (c == ' ') continue;
 
                 if ((c >= '0' && c <= '9') || c == '.' || c == ',' || (c >= 'a' && c <= 'z')) {
                     if (c >= 'a' && c <= 'z') hasLetters = true;
 
-                    while (i < expr.length() && ((expr.at(i) >= '0' && expr.at(i) <= '9') || expr.at(i) == '.' || expr.at(i) == ',' || (expr.at(i) >= 'a' && expr.at(i) <= 'z'))) {
-                        if (expr.at(i) >= 'a' && expr.at(i) <= 'z') hasLetters = true;
-                        result += (expr.at(i) == ',') ? '.' : expr.at(i);
+                    while (i < expr.length() && ((expr[i] >= '0' && expr[i] <= '9') || expr[i] == '.' || expr[i] == ',' || (expr[i] >= 'a' && expr[i] <= 'z'))) {
+                        if (expr[i] >= 'a' && expr[i] <= 'z') hasLetters = true;
+                        result += (expr[i] == ',') ? '.' : expr[i];
                         i++;
                     }
                     result += ' ';
@@ -147,16 +147,23 @@ class TRevPol {
             TStack<T> st(postfix.length() + 1);
 
             for (size_t i = 0; i < postfix.length(); i++) {
-                char c = postfix.at(i);
+                char c = postfix[i];
                 if (c == ' ') continue;
 
                 if ((c >= '0' && c <= '9') || c == '.') {
-                    string num = "";
-                    while (i < postfix.length() && ((postfix.at(i) >= '0' && postfix.at(i) <= '9') || postfix.at(i) == '.')) {
-                        num += postfix.at(i++);
+                    T num = 0, frac = 0, divisor = 1;
+                    bool isFrac = false;
+                    while (i < postfix.length() && ((postfix[i] >= '0' && postfix[i] <= '9') || postfix[i] == '.')) {
+                        if (postfix[i] == '.') isFrac = true;
+                        else if (!isFrac) num = num * 10 + (postfix[i] - '0');
+                        else {
+                            frac = frac * 10 + (postfix[i] - '0');
+                            divisor *= 10;
+                        }
+                        i++;
                     }
                     i--;
-                    st.push(static_cast<T>(stod(num)));
+                    st.push(num + frac / divisor);
                 }
                 else if (isOp(c)) {
                     if (st.size() < 2) {
