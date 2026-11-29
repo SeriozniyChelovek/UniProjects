@@ -24,6 +24,9 @@ class TStack {
         bool isEmpty() const noexcept {
             return top == 0;
         };
+        size_t size() const noexcept {
+            return top;
+        };
         T push(T el) {
             arr[top++] = el;
             return el;
@@ -32,7 +35,7 @@ class TStack {
             return arr[--top];
         };
         T getTop() const noexcept {
-            return arr[top];
+            return arr[top - 1];
         };
         friend ostream& operator<<(ostream& stream, const TStack<T>& stack) {
             for (size_t i = 0; i < stack.top; i++)
