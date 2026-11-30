@@ -1,6 +1,7 @@
 #ifndef __TREVPOL__HPP__
 #define __TREVPOL__HPP__
 
+#include <cstddef>
 #include <iostream>
 #include <string>
 #include "../lesson3/TStack.hpp"
@@ -19,90 +20,56 @@ class TRevPol {
     public:
         bool checkBrackets(const string& expr) const {
             TStack<int> st(expr.length() + 1);
-            int* match = new int[expr.length() + 1]();
+            size_t* match = new size_t[expr.length() + 1]();
             bool hasErrors = false;
-            bool hasBrackets = false;
-            int bracketCounter = 0;
+            size_t bracketCounter = 0;
+            size_t matched = 0;
 
             for (size_t i = 0; i < expr.length(); i++) {
                 if (expr[i] == '(') {
-                    hasBrackets = true;
-                    bracketCounter++;
-                    st.push(static_cast<int>(i));
+                    st.push(++bracketCounter);
                 }
                 else if (expr[i] == ')') {
-                    hasBrackets = true;
                     bracketCounter++;
-
                     if (st.isEmpty()) {
                         cout << "Ошибка: " << bracketCounter << "-й скобке нет открывающей!" << endl;
                         hasErrors = true;
                     }
                     else {
-                        int openPos = st.pop();
-                        int closePos = static_cast<int>(i);
-
-                        match[openPos] = closePos;
-                        match[closePos] = openPos;
+                        match[st.pop()] = bracketCounter;
+                        matched++;
                     }
                 }
             }
-
             while (!st.isEmpty()) {
-                int openPos = st.pop();
-                cout << "Ошибка: скобке [" << (openPos + 1) << "] нет закрывающей!" << endl;
+                cout << "Ошибка: скобке [" << st.pop() << "] нет закрывающей!" << endl;
                 hasErrors = true;
             }
 
-            if (hasBrackets) {
-                cout << "\nСоответствие скобок:" << endl;
-                int currentBracket = 0;
-                for (size_t i = 0; i < expr.length(); i++) {
-                    if (expr[i] == '(' || expr[i] == ')') {
-                        currentBracket++;
-                        if (expr[i] == '(') {
-                            int closePos = match[i];
-                            if (closePos != 0) {
-                                int pairBracketNum = 0;
-                                int tempCounter = 0;
-                                for (size_t j = 0; j <= closePos; j++) {
-                                    if (expr[j] == '(' || expr[j] == ')') tempCounter++;
-                                }
-                                pairBracketNum = tempCounter;
-
-                                cout << currentBracket << " скобке [" << (i + 1) << "] соответствует " << pairBracketNum << " [" << (closePos + 1) << "]" << endl;
-                            }
-                            else {
-                                cout << currentBracket << " скобке [" << (i + 1) << "] нет пары." << endl;
-                            }
-                        }
-                    }
-                }
-            }
-            else {
-                cout << "В выражении нет скобок." << endl;
-            }
+            cout << "Соответствия: \n";
+            for (size_t i = 0; i < matched; i++)
+                cout << i+1 << " : " << match[i+1] << endl;
 
             delete[] match;
             return !hasErrors;
         };
 
-        bool toPostfix(const string& expr, string& result, bool& hasLetters) const {
+        string toPostfix(const string& expr) const {
             TStack<char> st(expr.length() + 1);
-            result = "";
-            hasLetters = false;
+            string result = "";
+            bool hasLetters = false;
             bool isPrevOp = true;
 
             for (size_t i = 0; i < expr.length(); i++) {
                 char c = expr[i];
                 if (c == ' ') continue;
 
-                if ((c >= '0' && c <= '9') || c == '.' || c == ',' || (c >= 'a' && c <= 'z')) {
+                if ((c >= '0' && c <= '9') || (c >= 'a' && c <= 'z')) {
                     if (c >= 'a' && c <= 'z') hasLetters = true;
 
-                    while (i < expr.length() && ((expr[i] >= '0' && expr[i] <= '9') || expr[i] == '.' || expr[i] == ',' || (expr[i] >= 'a' && expr[i] <= 'z'))) {
+                    while (i < expr.length() && ((expr[i] >= '0' && expr[i] <= '9') || (expr[i] >= 'a' && expr[i] <= 'z'))) {
                         if (expr[i] >= 'a' && expr[i] <= 'z') hasLetters = true;
-                        result += (expr[i] == ',') ? '.' : expr[i];
+                        result += expr[i];
                         i++;
                     }
                     result += ' ';
@@ -132,7 +99,7 @@ class TRevPol {
                 }
                 else {
                     cout << "Ошибка: недопустимый символ '" << c << "'!" << endl;
-                    return false;
+                    return result;
                 }
             }
 
@@ -140,56 +107,57 @@ class TRevPol {
                 result += st.pop();
                 result += ' ';
             }
-            return true;
+            return result;
         };
 
-        bool evaluate(const string& postfix, T& res) const {
+        int evaluate(const string& postfix) const {
+            int res;
             TStack<T> st(postfix.length() + 1);
 
             for (size_t i = 0; i < postfix.length(); i++) {
                 char c = postfix[i];
+
                 if (c == ' ') continue;
 
-                if ((c >= '0' && c <= '9') || c == '.') {
-                    T num = 0, frac = 0, divisor = 1;
-                    bool isFrac = false;
-                    while (i < postfix.length() && ((postfix[i] >= '0' && postfix[i] <= '9') || postfix[i] == '.')) {
-                        if (postfix[i] == '.') isFrac = true;
-                        else if (!isFrac) num = num * 10 + (postfix[i] - '0');
-                        else {
-                            frac = frac * 10 + (postfix[i] - '0');
-                            divisor *= 10;
-                        }
+                if (c >= '0' && c <= '9') {
+                    int num = 0;
+                    while (i < postfix.length() && postfix[i] >= '0' && postfix[i] <= '9') {
+                        num = num * 10 + (postfix[i] - '0');
                         i++;
                     }
                     i--;
-                    st.push(num + frac / divisor);
+                    st.push(num);
                 }
                 else if (isOp(c)) {
                     if (st.size() < 2) {
                         cout << "Ошибка: не хватает операндов!" << endl;
-                        return false;
+                        return 0;
                     }
-                    T b = st.pop(), a = st.pop();
+                    int b = st.pop(), a = st.pop();
                     if (c == '+') st.push(a + b);
                     if (c == '-') st.push(a - b);
                     if (c == '*') st.push(a * b);
                     if (c == '/') {
                         if (b == 0) {
                             cout << "Ошибка: деление на ноль!" << endl;
-                            return false;
+                            return 0;
                         }
                         st.push(a / b);
                     }
                 }
+                else {
+                    cout << "Недопустимый символ. Вычисление невозможно." << endl;
+                    return 0;
+                }
             }
 
-            if (st.size() != 1) {
+            if (st.isEmpty()) {
                 cout << "Ошибка: некорректное выражение!" << endl;
-                return false;
+                return 0;
             }
             res = st.pop();
-            return true;
+            cout << "Результат: " << res << endl;
+            return res;
         };
 };
 

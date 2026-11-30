@@ -7,21 +7,19 @@ using namespace std;
 int main() {
     TRevPol<double> calc;
     string expr, postfix;
-    bool hasLetters = false;
-    double res = 0;
 
     cout << "Введите выражение: ";
-    getline(cin, expr);
+    cin >> expr;
 
-    if (!calc.checkBrackets(expr) || !calc.toPostfix(expr, postfix, hasLetters)) {
+    if (!calc.checkBrackets(expr)) {
         return 1;
     }
 
+    postfix = calc.toPostfix(expr);
+
     cout << "Постфиксная форма: " << postfix << endl;
 
-    if (!hasLetters && calc.evaluate(postfix, res)) {
-        cout << "Результат: " << res << endl;
-    }
+    calc.evaluate(postfix);
 
     return 0;
 }
